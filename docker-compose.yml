@@ -1,0 +1,19 @@
+# Stack reproducible para levantar Jenkins localmente con Docker-in-Docker,
+# de modo que el pipeline pueda construir imágenes y correr Trivy/ZAP.
+services:
+  jenkins:
+    image: jenkins/jenkins:lts-jdk17
+    container_name: jenkins-devsecops
+    privileged: true
+    user: root
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - JAVA_OPTS=-Djenkins.install.runSetupWizard=true
+
+volumes:
+  jenkins_home:
