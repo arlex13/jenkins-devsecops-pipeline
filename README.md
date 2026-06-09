@@ -34,6 +34,48 @@ Versión en texto (respaldo):
 Checkout → Build → SCA → E2E Tests → Trivy → ZAP → [SECURITY GATE] → ✅/❌
 ```
 
+## Arquitectura y seguridad
+
+### Arquitectura DevSecOps
+
+```mermaid
+flowchart TB
+    subgraph DEV[" Desarrollo "]
+        CODE[Código fuente<br/>cypress-e2e-suite]
+    end
+    subgraph CI[" Integración Continua - Jenkins "]
+        BUILD[Build & Install]
+        TEST[E2E Tests<br/>Cypress]
+    end
+    subgraph SEC[" Capas de Seguridad "]
+        SCA[SCA<br/>npm audit]
+        CONTAINER[Container Scan<br/>Trivy]
+        DAST[DAST<br/>OWASP ZAP]
+    end
+    subgraph GATE[" Control "]
+        SG{Security Gate}
+    end
+    CODE --> BUILD --> TEST
+    TEST --> SCA --> CONTAINER --> DAST --> SG
+    SG -->|Aprueba| DEPLOY[Deploy]
+    SG -->|Rechaza| BLOCK[Build bloqueado]
+```
+
+### Lógica del Security Gate
+
+```mermaid
+flowchart TD
+    START([Reportes de seguridad listos]) --> READ[Leer reportes SCA + Trivy]
+    READ --> COUNT[Contar vulnerabilidades<br/>por severidad]
+    COUNT --> CRIT{CRITICAL > 0 ?}
+    CRIT -->|Sí| FAIL[Falla el build]
+    CRIT -->|No| HIGH{HIGH > 5 ?}
+    HIGH -->|Sí| FAIL
+    HIGH -->|No| PASS[Aprueba el build]
+    FAIL --> END([Pipeline detenido])
+    PASS --> END2([Pipeline continúa])
+```
+
 ## Etapas del pipeline
 
 | # | Etapa | Qué hace | Herramienta |
